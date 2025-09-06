@@ -1,0 +1,835 @@
+<html>
+
+<head>
+<meta http-equiv=Content-Type content="text/html; charset=big5">
+<meta name=Generator content="Microsoft Word 15 (filtered)">
+<style>
+<!--
+ /* Font Definitions */
+ @font-face
+	{font-family:新細明體;
+	panose-1:2 2 5 0 0 0 0 0 0 0;}
+@font-face
+	{font-family:"Cambria Math";
+	panose-1:2 4 5 3 5 4 6 3 2 4;}
+@font-face
+	{font-family:Calibri;
+	panose-1:2 15 5 2 2 2 4 3 2 4;}
+@font-face
+	{font-family:"\@新細明體";
+	panose-1:2 2 5 0 0 0 0 0 0 0;}
+ /* Style Definitions */
+ p.MsoNormal, li.MsoNormal, div.MsoNormal
+	{margin:0cm;
+	margin-bottom:.0001pt;
+	font-size:12.0pt;
+	font-family:"Calibri",sans-serif;}
+.MsoChpDefault
+	{font-size:12.0pt;}
+ /* Page Definitions */
+ @page WordSection1
+	{size:612.0pt 792.0pt;
+	margin:72.0pt 90.0pt 72.0pt 90.0pt;}
+div.WordSection1
+	{page:WordSection1;}
+-->
+</style>
+
+</head>
+
+<body lang=ZH-TW style='text-justify-trim:punctuation'>
+
+<div class=WordSection1>
+
+<p class=MsoNormal><span lang=EN-US>&lt;!doctype html&gt;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&lt;html lang=&quot;zh-Hant&quot;&gt;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&lt;head&gt;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; &lt;meta charset=&quot;utf-8&quot;
+/&gt;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; &lt;meta name=&quot;viewport&quot;
+content=&quot;width=device-width, initial-scale=1&quot;/&gt;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; &lt;title&gt;</span><span
+style='font-family:"新細明體",serif'>多人即時心率牆</span><span lang=EN-US> (Web
+Bluetooth, &#8804;10</span><span style='font-family:"新細明體",serif'>人</span><span
+lang=EN-US>)&lt;/title&gt;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; &lt;style&gt;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp; :root{</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+--bg:#0b1220; --panel:#111a2e; --muted:#93a0b8; --ok:#24c08b; --warn:#e8b33d;
+--high:#ef5a5a; --cold:#7a8aa0; --card:#101827; --ring:#2b3b62;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp; }</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp; html,body{height:100%;}</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp; body{margin:0;font-family:system-ui,
+-apple-system, &quot;Noto Sans TC&quot;, &quot;Segoe UI&quot;, Roboto,
+&quot;Helvetica Neue&quot;, Arial, &quot;Apple Color Emoji&quot;, &quot;Segoe
+UI Emoji&quot;;background:var(--bg);color:#e8eefc}</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp;
+header{display:flex;align-items:center;gap:10px;padding:14px 16px;background:linear-gradient(180deg,#0f1a2d,transparent)}</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp;
+h1{font-size:18px;margin:0;letter-spacing:1px}</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp;
+.sub{color:var(--muted);font-size:12px}</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp;
+.toolbar{display:flex;gap:8px;margin-left:auto}</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp;
+button{appearance:none;border:1px solid
+#2a3a5e;background:#15213a;color:#e8eefc;border-radius:10px;padding:10px
+14px;font-weight:600;cursor:pointer}</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp;
+button:disabled{opacity:.55;cursor:not-allowed}</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp;
+main{max-width:1200px;margin:0 auto;padding:12px}</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp;
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp;
+.card{position:relative;background:linear-gradient(180deg,rgba(255,255,255,.03),transparent),
+var(--card);border:1px solid var(--ring);border-radius:16px;padding:14px;box-shadow:0
+6px 18px rgba(0,0,0,.25)}</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp;
+.row{display:flex;align-items:center;gap:10px}</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp;
+.name{font-weight:700;letter-spacing:.3px}</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp;
+.id{font-size:12px;color:var(--muted)}</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp;
+.bpm{font-size:40px;font-weight:800;line-height:1.1}</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp; .unit{font-size:14px;color:var(--muted);margin-left:6px}</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp;
+.dot{width:10px;height:10px;border-radius:50%;box-shadow:0 0 0 4px
+rgba(255,255,255,.05) inset}</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp;
+.tag{font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid
+#2a3a5e;color:#c9d7ff}</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp; .muted{color:var(--muted)}</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp;
+canvas{width:100%;height:60px;border-radius:10px;background:rgba(255,255,255,.03);display:block;margin-top:8px}</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp;
+.footer{display:flex;justify-content:space-between;align-items:center;margin-top:8px}</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp; .btn-sm{padding:6px
+9px;border-radius:8px}</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp; .warn{color:#ffd87c}</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp; .err{color:#ff9aa5}</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp;
+.pill{display:inline-flex;align-items:center;gap:6px;padding:4px
+8px;border-radius:999px;border:1px solid #2a3a5e;color:#c9d7ff}</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp;
+.legend{display:flex;gap:8px;flex-wrap:wrap}</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp; .legend
+.box{width:10px;height:10px;border-radius:3px;display:inline-block;margin-right:6px}</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp;
+.z-green{background:var(--ok)} .z-yellow{background:var(--warn)}
+.z-red{background:var(--high)} .z-gray{background:var(--cold)}</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp; .tips{max-width:1200px;margin:8px
+auto 0;padding:0 12px;color:#9fb0cf;font-size:12px}</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp;
+.hr{height:1px;background:#223055;margin:8px 0}</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; &lt;/style&gt;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&lt;/head&gt;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&lt;body&gt;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&lt;header&gt;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; &lt;h1&gt;</span><span
+style='font-family:"新細明體",serif'>多人即時心率牆</span><span lang=EN-US>&lt;/h1&gt;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; &lt;div class=&quot;sub&quot;&gt;Web
+Bluetooth </span><span style='font-family:"新細明體",serif'>·</span> <span
+style='font-family:"新細明體",serif'>建議</span><span lang=EN-US> Chrome/Edge </span><span
+style='font-family:"新細明體",serif'>·</span><span lang=EN-US> MAGENE H803 </span><span
+style='font-family:"新細明體",serif'>測試通過</span><span lang=EN-US>&lt;/div&gt;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; &lt;div
+class=&quot;toolbar&quot;&gt;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp; &lt;button
+id=&quot;btnAdd&quot;&gt;</span><span style='font-family:"新細明體",serif'>新增裝置</span><span
+lang=EN-US>&lt;/button&gt;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp; &lt;button
+id=&quot;btnExport&quot; title=&quot;</span><span style='font-family:"新細明體",serif'>匯出</span><span
+lang=EN-US> CSV</span><span style='font-family:"新細明體",serif'>（時間戳、名稱、</span><span
+lang=EN-US>BPM</span><span style='font-family:"新細明體",serif'>）</span><span
+lang=EN-US>&quot;&gt;</span><span style='font-family:"新細明體",serif'>匯出</span><span
+lang=EN-US>CSV&lt;/button&gt;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp; &lt;button
+id=&quot;btnClear&quot;&gt;</span><span style='font-family:"新細明體",serif'>清空資料</span><span
+lang=EN-US>&lt;/button&gt;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; &lt;/div&gt;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&lt;/header&gt;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&lt;main&gt;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; &lt;div class=&quot;legend&quot;&gt;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp; &lt;span
+class=&quot;pill&quot;&gt;&lt;span class=&quot;box
+z-gray&quot;&gt;&lt;/span&gt; &lt;b&gt;</span><span style='font-family:"新細明體",serif'>冷身</span><span
+lang=EN-US>&lt;/b&gt; &amp;lt; 60&lt;/span&gt;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp; &lt;span
+class=&quot;pill&quot;&gt;&lt;span class=&quot;box
+z-green&quot;&gt;&lt;/span&gt; &lt;b&gt;</span><span style='font-family:"新細明體",serif'>有氧</span><span
+lang=EN-US>&lt;/b&gt; 60</span><span style='font-family:"新細明體",serif'>–</span><span
+lang=EN-US>100&lt;/span&gt;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp; &lt;span
+class=&quot;pill&quot;&gt;&lt;span class=&quot;box
+z-yellow&quot;&gt;&lt;/span&gt; &lt;b&gt;</span><span style='font-family:"新細明體",serif'>負荷</span><span
+lang=EN-US>&lt;/b&gt; 100</span><span style='font-family:"新細明體",serif'>–</span><span
+lang=EN-US>140&lt;/span&gt;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp; &lt;span
+class=&quot;pill&quot;&gt;&lt;span class=&quot;box z-red&quot;&gt;&lt;/span&gt;
+&lt;b&gt;</span><span style='font-family:"新細明體",serif'>高強度</span><span
+lang=EN-US>&lt;/b&gt; &#8805; 140&lt;/span&gt;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; &lt;/div&gt;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; &lt;div
+class=&quot;hr&quot;&gt;&lt;/div&gt;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; &lt;div id=&quot;grid&quot;
+class=&quot;grid&quot;&gt;&lt;/div&gt;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; &lt;div class=&quot;tips&quot;&gt;</span><span
+style='font-family:"新細明體",serif'>提示：裝置不要同時連接手機</span><span lang=EN-US> App</span><span
+style='font-family:"新細明體",serif'>，否則瀏覽器無法取得心率。每位學員加入一次即可，掉線會自動嘗試重連。</span><span
+lang=EN-US>&lt;/div&gt;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&lt;/main&gt;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&lt;script&gt;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>// ====== </span><span style='font-family:
+"新細明體",serif'>可調參數</span><span lang=EN-US> ======</span></p>
+
+<p class=MsoNormal><span lang=EN-US>const MAX_USERS = 10;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>const WINDOW_SEC =
+120;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; // </span><span
+style='font-family:"新細明體",serif'>每人保留的滾動視窗秒數</span></p>
+
+<p class=MsoNormal><span lang=EN-US>const RECONNECT_DELAY = 2000;&nbsp;&nbsp;
+// </span><span style='font-family:"新細明體",serif'>掉線後嘗試重連的間隔</span><span
+lang=EN-US>(ms)</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>// </span><span style='font-family:"新細明體",serif'>心率區間配色</span></p>
+
+<p class=MsoNormal><span lang=EN-US>function zoneColor(hr){</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; if(hr == null) return
+getComputedStyle(document.documentElement).getPropertyValue('--cold');</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; if(hr &lt; 60) return
+getComputedStyle(document.documentElement).getPropertyValue('--cold');</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; if(hr &lt; 100) return
+getComputedStyle(document.documentElement).getPropertyValue('--ok');</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; if(hr &lt; 140) return
+getComputedStyle(document.documentElement).getPropertyValue('--warn');</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; return
+getComputedStyle(document.documentElement).getPropertyValue('--high');</span></p>
+
+<p class=MsoNormal><span lang=EN-US>}</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>// ====== </span><span style='font-family:
+"新細明體",serif'>狀態</span><span lang=EN-US> ======</span></p>
+
+<p class=MsoNormal><span lang=EN-US>const state = {</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; users: new Map(), // key =
+device.id, val = {name, device, server, char, data: [{t,hr}], el}</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; csv: [] // </span><span
+style='font-family:"新細明體",serif'>供匯出</span></p>
+
+<p class=MsoNormal><span lang=EN-US>};</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>// ====== UI ======</span></p>
+
+<p class=MsoNormal><span lang=EN-US>const gridEl =
+document.querySelector('#grid');</span></p>
+
+<p class=MsoNormal><span lang=EN-US>const btnAdd =
+document.querySelector('#btnAdd');</span></p>
+
+<p class=MsoNormal><span lang=EN-US>const btnExport =
+document.querySelector('#btnExport');</span></p>
+
+<p class=MsoNormal><span lang=EN-US>const btnClear =
+document.querySelector('#btnClear');</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>btnAdd.addEventListener('click',
+onAddDevice);</span></p>
+
+<p class=MsoNormal><span lang=EN-US>btnExport.addEventListener('click',
+onExportCSV);</span></p>
+
+<p class=MsoNormal><span lang=EN-US>btnClear.addEventListener('click', () =&gt;
+{ state.csv = []; for(const u of state.users.values()){ u.data.length = 0; }
+});</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>function makeCard(name, deviceId){</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; const card = document.createElement('div');
+card.className = 'card'; card.id = `card-${CSS.escape(deviceId)}`;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; card.innerHTML = `</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp; &lt;div
+class=&quot;row&quot; style=&quot;justify-content:space-between&quot;&gt;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; &lt;div&gt;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+&lt;div class=&quot;name&quot;&gt;${escapeHtml(name)}&lt;/div&gt;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+&lt;div class=&quot;id&quot;&gt;${escapeHtml(deviceId)}&lt;/div&gt;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; &lt;/div&gt;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; &lt;div
+class=&quot;row&quot;&gt;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+&lt;div class=&quot;dot&quot;
+id=&quot;dot-${CSS.escape(deviceId)}&quot;&gt;&lt;/div&gt;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; &lt;/div&gt;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp; &lt;/div&gt;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp; &lt;div
+class=&quot;row&quot;
+style=&quot;align-items:flex-end;gap:6px;margin-top:8px&quot;&gt;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; &nbsp;&nbsp;&nbsp;&nbsp;&lt;div
+class=&quot;bpm&quot;
+id=&quot;bpm-${CSS.escape(deviceId)}&quot;&gt;--&lt;/div&gt;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; &lt;div
+class=&quot;unit&quot;&gt;bpm&lt;/div&gt;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; &lt;span
+class=&quot;tag&quot; id=&quot;tag-${CSS.escape(deviceId)}&quot;&gt;</span><span
+style='font-family:"新細明體",serif'>等待資料</span><span lang=EN-US>&lt;/span&gt;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp; &lt;/div&gt;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp; &lt;canvas
+id=&quot;spark-${CSS.escape(deviceId)}&quot; width=&quot;800&quot;
+height=&quot;140&quot;&gt;&lt;/canvas&gt;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp; &lt;div
+class=&quot;footer&quot;&gt;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; &lt;div
+class=&quot;muted&quot; id=&quot;stat-${CSS.escape(deviceId)}&quot;&gt;</span><span
+style='font-family:"新細明體",serif'>未連線</span><span lang=EN-US>&lt;/div&gt;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; &lt;div
+class=&quot;row&quot; style=&quot;gap:6px&quot;&gt;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+&lt;button class=&quot;btn-sm&quot;
+id=&quot;btnRename-${CSS.escape(deviceId)}&quot;&gt;</span><span
+style='font-family:"新細明體",serif'>改名</span><span lang=EN-US>&lt;/button&gt;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+&lt;button class=&quot;btn-sm&quot; id=&quot;btnDisconnect-${CSS.escape(deviceId)}&quot;&gt;</span><span
+style='font-family:"新細明體",serif'>斷線</span><span lang=EN-US>&lt;/button&gt;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+&lt;button class=&quot;btn-sm&quot;
+id=&quot;btnRemove-${CSS.escape(deviceId)}&quot;&gt;</span><span
+style='font-family:"新細明體",serif'>移除</span><span lang=EN-US>&lt;/button&gt;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; &lt;/div&gt;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp; &lt;/div&gt;`;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; gridEl.appendChild(card);</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; return card;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>}</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>function escapeHtml(s){ return
+s.replace(/[&amp;&lt;&gt;&quot;']/g, c =&gt;
+({'&amp;':'&amp;amp;','&lt;':'&amp;lt;','&gt;':'&amp;gt;','&quot;':'&amp;quot;','\'':'&amp;#39;'}[c]));
+}</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>// ====== </span><span style='font-family:
+"新細明體",serif'>裝置處理</span><span lang=EN-US> ======</span></p>
+
+<p class=MsoNormal><span lang=EN-US>async function onAddDevice(){</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; try{</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp; if(state.users.size
+&gt;= MAX_USERS){ alert(`</span><span style='font-family:"新細明體",serif'>已達最大人數</span><span
+lang=EN-US> ${MAX_USERS}`); return; }</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp; const device = await
+navigator.bluetooth.requestDevice({</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; filters:[{
+services:['heart_rate'] }],</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+optionalServices: ['battery_service']</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp; });</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp; const displayName =
+prompt('</span><span style='font-family:"新細明體",serif'>請輸入此學員顯示名稱</span><span
+lang=EN-US>', device.name || '</span><span style='font-family:"新細明體",serif'>學員</span><span
+lang=EN-US>') || (device.name || '</span><span style='font-family:"新細明體",serif'>學員</span><span
+lang=EN-US>');</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp; addAndConnect(device,
+displayName);</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; }catch(err){</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp;
+if(String(err).includes('User cancelled')) return; // </span><span
+style='font-family:"新細明體",serif'>使用者取消對話框</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp; console.error(err);</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp; alert('</span><span
+style='font-family:"新細明體",serif'>無法新增裝置：</span><span lang=EN-US>' + err);</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; }</span></p>
+
+<p class=MsoNormal><span lang=EN-US>}</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>async function addAndConnect(device, name){</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; // </span><span style='font-family:
+"新細明體",serif'>建立</span><span lang=EN-US> UI </span><span style='font-family:
+"新細明體",serif'>卡片</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; const card = makeCard(name,
+device.id);</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; const el = {</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp; bpm:
+card.querySelector(`#bpm-${CSS.escape(device.id)}`),</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp; dot:
+card.querySelector(`#dot-${CSS.escape(device.id)}`),</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp; tag:
+card.querySelector(`#tag-${CSS.escape(device.id)}`),</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp; stat:
+card.querySelector(`#stat-${CSS.escape(device.id)}`),</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp; canvas:
+card.querySelector(`#spark-${CSS.escape(device.id)}`),</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp; btnRename:
+card.querySelector(`#btnRename-${CSS.escape(device.id)}`),</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp; btnDisconnect:
+card.querySelector(`#btnDisconnect-${CSS.escape(device.id)}`),</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp; btnRemove:
+card.querySelector(`#btnRemove-${CSS.escape(device.id)}`),</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; };</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; const user = { name, device,
+server:null, char:null, data:[], el };</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; state.users.set(device.id, user);</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; el.btnRename.onclick = () =&gt; {</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp; const newName = prompt('</span><span
+style='font-family:"新細明體",serif'>新名稱</span><span lang=EN-US>', user.name) ||
+user.name; user.name = newName;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp;
+card.querySelector('.name').textContent = newName;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; };</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; el.btnDisconnect.onclick = async ()
+=&gt; { try{ user.device.gatt &amp;&amp; user.device.gatt.connected &amp;&amp;
+user.device.gatt.disconnect(); }catch{} };</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; el.btnRemove.onclick = () =&gt; {
+try{ user.device.gatt &amp;&amp; user.device.gatt.connected &amp;&amp;
+user.device.gatt.disconnect(); }catch{} gridEl.removeChild(card);
+state.users.delete(device.id); };</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;
+device.addEventListener('gattserverdisconnected', () =&gt;
+onDisconnected(device));</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; connect(user);</span></p>
+
+<p class=MsoNormal><span lang=EN-US>}</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>async function connect(user){</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; try{</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp; user.el.stat.textContent
+= '</span><span style='font-family:"新細明體",serif'>連線中…</span><span lang=EN-US>';</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp; const server = await
+user.device.gatt.connect();</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp; user.server = server;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp; const service = await
+server.getPrimaryService('heart_rate');</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp; const hrChar = await
+service.getCharacteristic('heart_rate_measurement');</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp; user.char = hrChar;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp; await
+hrChar.startNotifications();</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp; user.el.stat.textContent
+= '</span><span style='font-family:"新細明體",serif'>已訂閱通知</span><span lang=EN-US>';</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp; user.el.tag.textContent
+= '</span><span style='font-family:"新細明體",serif'>接收中</span><span lang=EN-US>';</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp; hrChar.addEventListener('characteristicvaluechanged',
+ev =&gt; {</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; const dv =
+ev.target.value; // DataView</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; const {hr} =
+parseHeartRate(dv);</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; const now =
+Date.now();</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+user.data.push({t: now, hr});</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; // </span><span
+style='font-family:"新細明體",serif'>清掉過舊資料</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; const cutoff
+= now - WINDOW_SEC*1000;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+while(user.data.length &amp;&amp; user.data[0].t &lt; cutoff)
+user.data.shift();</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; // UI </span><span
+style='font-family:"新細明體",serif'>更新</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+user.el.bpm.textContent = hr || '--';</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; const col =
+zoneColor(hr); user.el.dot.style.background = col; user.el.tag.style.borderColor
+= col;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+drawSpark(user);</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp; // CSV </span><span
+style='font-family:"新細明體",serif'>線上追加</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+state.csv.push([now, user.name, hr]);</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp; });</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; }catch(err){</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp; console.error('connect
+error', err); user.el.stat.textContent = '</span><span style='font-family:"新細明體",serif'>連線失敗：</span><span
+lang=EN-US>' + err;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp; // </span><span
+style='font-family:"新細明體",serif'>安排重連</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp; setTimeout(() =&gt; tryReconnect(user),
+RECONNECT_DELAY);</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; }</span></p>
+
+<p class=MsoNormal><span lang=EN-US>}</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>function onDisconnected(device){</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; const user =
+state.users.get(device.id);</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; if(!user) return;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; user.el.stat.textContent = '</span><span
+style='font-family:"新細明體",serif'>已斷線，嘗試重連…</span><span lang=EN-US>';</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; setTimeout(() =&gt;
+tryReconnect(user), RECONNECT_DELAY);</span></p>
+
+<p class=MsoNormal><span lang=EN-US>}</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>async function tryReconnect(user){</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; try{</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp;
+if(user.device.gatt.connected) return; // </span><span style='font-family:"新細明體",serif'>已連上</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp; await connect(user);</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; }catch(err){</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp; user.el.stat.textContent
+= '</span><span style='font-family:"新細明體",serif'>重連失敗，稍後再試…</span><span
+lang=EN-US>';</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp; setTimeout(() =&gt;
+tryReconnect(user), RECONNECT_DELAY);</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; }</span></p>
+
+<p class=MsoNormal><span lang=EN-US>}</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>// ====== </span><span style='font-family:
+"新細明體",serif'>解析</span><span lang=EN-US> HR Measurement ======</span></p>
+
+<p class=MsoNormal><span lang=EN-US>function parseHeartRate(dv){</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; const flags = dv.getUint8(0);</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; const is16 = (flags &amp; 0x01) ===
+0x01;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; let idx = 1;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; let hr = is16 ? dv.getUint16(idx,
+/*littleEndian=*/true) : dv.getUint8(idx);</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; return {hr};</span></p>
+
+<p class=MsoNormal><span lang=EN-US>}</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>// ====== </span><span style='font-family:
+"新細明體",serif'>迷你折線圖</span><span lang=EN-US> ======</span></p>
+
+<p class=MsoNormal><span lang=EN-US>function drawSpark(user){</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; const cvs = user.el.canvas, ctx =
+cvs.getContext('2d');</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; const w = cvs.width, h = cvs.height;
+ctx.clearRect(0,0,w,h);</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; // </span><span style='font-family:
+"新細明體",serif'>背景格線</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; ctx.globalAlpha = 0.25;
+ctx.strokeStyle = '#2a3a5e';</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; for(let i=1;i&lt;5;i++){ const y =
+(h/5)*i; ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(w,y); ctx.stroke(); }</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; ctx.globalAlpha = 1;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; if(!user.data.length) return;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; const now = Date.now(); const start
+= now - WINDOW_SEC*1000;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; const points =
+user.data.map(({t,hr})=&gt;({x:(t-start)/(WINDOW_SEC*1000),
+y:hr})).filter(p=&gt;p.y!=null);</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; if(points.length&lt;2) return;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; const minHR = 50, maxHR = 190; // </span><span
+style='font-family:"新細明體",serif'>固定</span><span lang=EN-US>y</span><span
+style='font-family:"新細明體",serif'>軸，避免跳動</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; // </span><span style='font-family:
+"新細明體",serif'>路徑</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; ctx.beginPath();</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; points.forEach((p,i)=&gt;{</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp; const x = Math.max(0,
+Math.min(w, p.x*w));</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp; const y = h - ( (p.y -
+minHR) / (maxHR - minHR) ) * h;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;&nbsp;&nbsp; if(i===0)
+ctx.moveTo(x,y); else ctx.lineTo(x,y);</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; });</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; // </span><span style='font-family:
+"新細明體",serif'>顏色取最後一個點的區間</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; const lastHR =
+points[points.length-1].y; ctx.strokeStyle = zoneColor(lastHR); ctx.lineWidth =
+2.5; ctx.stroke();</span></p>
+
+<p class=MsoNormal><span lang=EN-US>}</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>// ====== </span><span style='font-family:
+"新細明體",serif'>匯出</span><span lang=EN-US> CSV ======</span></p>
+
+<p class=MsoNormal><span lang=EN-US>function onExportCSV(){</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; if(!state.csv.length){ alert('</span><span
+style='font-family:"新細明體",serif'>目前無資料可匯出</span><span lang=EN-US>'); return; }</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; const rows =
+[['timestamp(ms)','name','bpm'], ...state.csv];</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; const csv =
+rows.map(r=&gt;r.join(',')).join('\n');</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; const blob = new Blob([csv],
+{type:'text/csv'});</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; const url =
+URL.createObjectURL(blob);</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; const a =
+document.createElement('a'); a.href=url; a.download = `hr-${new
+Date().toISOString().replace(/[:.]/g,'-')}.csv`; a.click();</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; URL.revokeObjectURL(url);</span></p>
+
+<p class=MsoNormal><span lang=EN-US>}</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>// ====== </span><span style='font-family:
+"新細明體",serif'>相容性檢查</span><span lang=EN-US> ======</span></p>
+
+<p class=MsoNormal><span lang=EN-US>if(!('bluetooth' in navigator)){</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; alert('</span><span
+style='font-family:"新細明體",serif'>此瀏覽器不支援</span><span lang=EN-US> Web Bluetooth</span><span
+style='font-family:"新細明體",serif'>。請使用桌面版</span><span lang=EN-US> Chrome </span><span
+style='font-family:"新細明體",serif'>或</span><span lang=EN-US> Edge</span><span
+style='font-family:"新細明體",serif'>，並以</span><span lang=EN-US> HTTPS/localhost </span><span
+style='font-family:"新細明體",serif'>開啟本頁。</span><span lang=EN-US>');</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&nbsp; btnAdd.disabled = true;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>}</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&lt;/script&gt;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&lt;/body&gt;</span></p>
+
+<p class=MsoNormal><span lang=EN-US>&lt;/html&gt;</span></p>
+
+</div>
+
+</body>
+
+</html>
