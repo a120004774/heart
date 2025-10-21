@@ -1,0 +1,998 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>一起動健身學院 心率即時顯示系統</title>
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft JhengHei', '微軟正黑體', 'Segoe UI', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 15px;
+            overflow: hidden; /* 防止整體頁面滾動 */
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 20px;
+            flex-shrink: 0;
+        }
+
+        .header h1 {
+            font-size: 2.2em;
+            font-weight: bold;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+            margin-bottom: 15px;
+        }
+
+        .heart-rate-zones {
+            display: flex;
+            justify-content: center;
+            gap: 6px;
+            flex-wrap: nowrap;
+            margin-top: 15px;
+            padding: 4px 8px;
+            max-width: 100%;
+        }
+
+        .zone {
+            display: flex;
+            align-items: center;
+            background: rgba(255,255,255,0.2);
+            padding: 4px 8px;
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+            flex-shrink: 1;
+            white-space: nowrap;
+            min-width: 0;
+        }
+
+        .zone-color {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            margin-right: 6px;
+            border: 2px solid white;
+            flex-shrink: 0;
+        }
+
+        .zone-text {
+            color: white;
+            font-weight: 500;
+            font-size: 0.75em;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .devices-container {
+            display: grid;
+            gap: 12px;
+            transition: all 0.3s ease;
+            max-width: 100%;
+            margin: 0 auto;
+            height: calc(100vh - 180px); /* 限制容器高度，預留標題空間 */
+            overflow: hidden;
+        }
+
+        /* 動態排版 - 優化為更緊湊的佈局 */
+        .layout-1 { 
+            grid-template-columns: 1fr; 
+            grid-template-rows: 1fr;
+        }
+        .layout-2 { 
+            grid-template-columns: repeat(2, 1fr); 
+            grid-template-rows: 1fr;
+        }
+        .layout-3 { 
+            grid-template-columns: repeat(3, 1fr); 
+            grid-template-rows: 1fr;
+        }
+        .layout-4 { 
+            grid-template-columns: repeat(2, 1fr); 
+            grid-template-rows: repeat(2, 1fr);
+        }
+        .layout-5 { 
+            grid-template-columns: repeat(3, 1fr); 
+            grid-template-rows: repeat(2, 1fr);
+        }
+        .layout-6 { 
+            grid-template-columns: repeat(3, 1fr); 
+            grid-template-rows: repeat(2, 1fr);
+        }
+        .layout-7 { 
+            grid-template-columns: repeat(4, 1fr); 
+            grid-template-rows: repeat(2, 1fr);
+        }
+        .layout-8 { 
+            grid-template-columns: repeat(4, 1fr); 
+            grid-template-rows: repeat(2, 1fr);
+        }
+        .layout-9 { 
+            grid-template-columns: repeat(3, 1fr); 
+            grid-template-rows: repeat(3, 1fr);
+        }
+        .layout-10 { 
+            grid-template-columns: repeat(5, 1fr); 
+            grid-template-rows: repeat(2, 1fr);
+        }
+
+        .device-card {
+            background: var(--card-bg-color, white);
+            border-radius: 15px;
+            padding: 12px;
+            box-shadow: 0 8px 25px rgba(0,0,0,0.2);
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+            min-width: 0;
+            display: flex;
+            flex-direction: column;
+            height: 100%; /* 確保卡片填滿網格單元 */
+        }
+
+        .device-card:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 35px rgba(0,0,0,0.3);
+        }
+
+        .device-card::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 4px;
+            background: var(--device-color, #667eea);
+            transition: all 0.3s ease;
+            z-index: 2;
+            border-radius: 15px 15px 0 0;
+        }
+
+        .device-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 12px;
+            flex-shrink: 0;
+        }
+
+        .device-name {
+            font-size: 1.8em;
+            font-weight: bold;
+            color: #1e293b;
+            transition: color 0.3s ease;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            flex: 1;
+            margin-right: 8px;
+        }
+
+        .duration-display {
+            padding: 6px 12px;
+            background: #10b981;
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.9em;
+            font-weight: bold;
+            text-align: center;
+            min-width: 80px;
+            flex-shrink: 0;
+        }
+
+        .heart-rate-display {
+            text-align: center;
+            margin: 15px 0;
+            flex-shrink: 0;
+        }
+
+        .heart-rate-value {
+            font-size: 3.2em;
+            font-weight: bold;
+            color: #1e293b;
+            line-height: 1;
+            transition: all 0.3s ease;
+        }
+
+        .heart-rate-unit {
+            font-size: 1em;
+            color: #94a3b8;
+            margin-top: 5px;
+        }
+
+        .heart-icon-container {
+            display: flex;
+            justify-content: center;
+            margin: 10px 0;
+            flex-shrink: 0;
+        }
+
+        .heart-icon {
+            width: 40px;
+            height: 40px;
+            transition: all 0.3s ease;
+        }
+
+        .heart-icon.connected {
+            animation: heartbeat 1s ease-in-out infinite;
+            filter: drop-shadow(0 0 8px rgba(239, 68, 68, 0.5));
+        }
+
+        .heart-icon.disconnected {
+            opacity: 0.3;
+            filter: grayscale(100%);
+        }
+
+        @keyframes heartbeat {
+            0%, 100% { transform: scale(1); }
+            10%, 30% { transform: scale(1.1); }
+            20%, 40% { transform: scale(1); }
+        }
+
+        .chart-container {
+            position: relative;
+            height: 120px; /* 減少圖表高度 */
+            margin-top: 10px;
+            background: #f8fafc;
+            border-radius: 10px;
+            padding: 8px;
+            flex: 1; /* 讓圖表容器佔用剩餘空間 */
+            min-height: 0; /* 允許縮小 */
+        }
+
+        .device-info {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 10px;
+            padding-top: 10px;
+            border-top: 1px solid #e5e7eb;
+            flex-shrink: 0;
+        }
+
+        .info-item {
+            text-align: center;
+            flex: 1;
+        }
+
+        .info-label {
+            font-size: 0.7em;
+            color: #94a3b8;
+            margin-bottom: 3px;
+        }
+
+        .info-value {
+            font-size: 0.9em;
+            font-weight: bold;
+            color: #334155;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        /* 累計卡路里顯示 */
+        .calories-display {
+            text-align: center;
+            margin: 10px 0;
+            padding: 8px;
+            background: linear-gradient(135deg, #fbbf24, #f59e0b);
+            border-radius: 10px;
+            color: white;
+            flex-shrink: 0;
+        }
+
+        .calories-value {
+            font-size: 1.6em;
+            font-weight: bold;
+            margin-bottom: 3px;
+        }
+
+        .calories-unit {
+            font-size: 0.8em;
+            opacity: 0.9;
+        }
+
+        /* 信號強度顯示 */
+        .signal-strength {
+            display: flex;
+            align-items: flex-end;
+            gap: 1px;
+            height: 10px;
+        }
+
+        .signal-bar {
+            width: 2px;
+            background: #cbd5e1;
+            transition: background 0.3s;
+        }
+
+        .signal-bar.bar-1 { height: 20%; }
+        .signal-bar.bar-2 { height: 40%; }
+        .signal-bar.bar-3 { height: 60%; }
+        .signal-bar.bar-4 { height: 80%; }
+        .signal-bar.bar-5 { height: 100%; }
+
+        .signal-bar.active {
+            background: #10b981;
+        }
+
+        .signal-bar.active.weak {
+            background: #f59e0b;
+        }
+
+        .signal-bar.active.very-weak {
+            background: #ef4444;
+        }
+        
+        .status-with-signal {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .no-devices {
+            grid-column: 1 / -1;
+            text-align: center;
+            padding: 40px 20px;
+            background: rgba(255,255,255,0.9);
+            border-radius: 15px;
+            font-size: 1.2em;
+            color: #94a3b8;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        /* Modal */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0,0,0,0.5);
+            z-index: 1000;
+            justify-content: center;
+            align-items: center;
+        }
+
+        .modal.show {
+            display: flex;
+        }
+
+        .modal-content {
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            min-width: 350px;
+        }
+
+        .modal-content h2 {
+            margin-bottom: 15px;
+            color: #333;
+        }
+
+        .modal-content input {
+            width: 100%;
+            padding: 10px;
+            font-size: 1em;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            margin-bottom: 15px;
+        }
+
+        .modal-content button {
+            padding: 10px 25px;
+            margin: 0 8px;
+            border: none;
+            border-radius: 8px;
+            font-size: 0.9em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .btn-save {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-save:hover {
+            background: #5568d3;
+        }
+
+        .btn-cancel {
+            background: #e5e7eb;
+            color: #334155;
+        }
+
+        .btn-cancel:hover {
+            background: #d1d5db;
+        }
+
+        /* 響應式設計 */
+        @media (max-width: 1200px) {
+            .layout-7, .layout-8, .layout-9, .layout-10 {
+                grid-template-columns: repeat(3, 1fr);
+                grid-template-rows: repeat(3, 1fr);
+            }
+        }
+
+        @media (max-width: 1024px) {
+            .layout-4, .layout-5, .layout-6, 
+            .layout-7, .layout-8, .layout-9, .layout-10 {
+                grid-template-columns: repeat(2, 1fr);
+                grid-template-rows: repeat(2, 1fr);
+            }
+        }
+
+        @media (max-width: 768px) {
+            body {
+                padding: 10px;
+            }
+            
+            .header h1 {
+                font-size: 1.8em;
+            }
+            
+            .heart-rate-zones {
+                gap: 4px;
+                padding: 3px;
+            }
+            
+            .zone {
+                padding: 3px 6px;
+            }
+            
+            .zone-text {
+                font-size: 0.7em;
+            }
+            
+            .devices-container {
+                height: calc(100vh - 160px);
+                gap: 8px;
+            }
+            
+            .layout-2, .layout-3, .layout-4, .layout-5, .layout-6, 
+            .layout-7, .layout-8, .layout-9, .layout-10 {
+                grid-template-columns: 1fr;
+                grid-template-rows: repeat(auto-fit, 1fr);
+            }
+            
+            .device-card {
+                padding: 10px;
+            }
+            
+            .device-name {
+                font-size: 1.5em;
+            }
+            
+            .heart-rate-value {
+                font-size: 2.8em;
+            }
+            
+            .chart-container {
+                height: 100px;
+            }
+            
+            .modal-content {
+                min-width: 90%;
+                margin: 0 10px;
+            }
+        }
+
+        @media (max-width: 480px) {
+            .header h1 {
+                font-size: 1.5em;
+            }
+            
+            .zone-color {
+                width: 18px;
+                height: 18px;
+            }
+            
+            .zone-text {
+                font-size: 0.65em;
+            }
+            
+            .devices-container {
+                height: calc(100vh - 140px);
+            }
+        }
+
+        /* 確保在極小螢幕上也能正常顯示 */
+        @media (max-height: 600px) {
+            .devices-container {
+                height: calc(100vh - 120px);
+            }
+            
+            .chart-container {
+                height: 80px;
+            }
+            
+            .heart-rate-value {
+                font-size: 2.5em;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>一起動健身學院 心率即時顯示系統</h1>
+        <div class="heart-rate-zones">
+            <div class="zone">
+                <div class="zone-color" style="background: #9ca3af;"></div>
+                <div class="zone-text">休息 (&lt;100)</div>
+            </div>
+            <div class="zone">
+                <div class="zone-color" style="background: #60a5fa;"></div>
+                <div class="zone-text">燃脂 (100-130)</div>
+            </div>
+            <div class="zone">
+                <div class="zone-color" style="background: #34d399;"></div>
+                <div class="zone-text">有氧 (130-150)</div>
+            </div>
+            <div class="zone">
+                <div class="zone-color" style="background: #fbbf24;"></div>
+                <div class="zone-text">無氧 (150-170)</div>
+            </div>
+            <div class="zone">
+                <div class="zone-color" style="background: #f87171;"></div>
+                <div class="zone-text">極限 (170+)</div>
+            </div>
+        </div>
+    </div>
+
+    <div id="devicesContainer" class="devices-container">
+        <div class="no-devices">等待裝置連接...</div>
+    </div>
+
+    <div id="renameModal" class="modal">
+        <div class="modal-content">
+            <h2>編輯裝置名稱</h2>
+            <input type="text" id="newDeviceName" placeholder="請輸入新的裝置名稱" />
+            <div>
+                <button class="btn-save" onclick="saveDeviceName()">儲存</button>
+                <button class="btn-cancel" onclick="closeRenameModal()">取消</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const socket = io();
+        const devices = new Map();
+        const charts = new Map();
+        const deviceStartTimes = new Map(); // 儲存裝置開始時間
+
+        // 心率區間顏色配置
+        function getHeartRateColor(hr) {
+            if (hr < 100) return '#9ca3af';  // 休息 - 純灰色
+            if (hr < 130) return '#60a5fa';  // 燃脂 - 藍色
+            if (hr < 150) return '#34d399';  // 有氧 - 綠色
+            if (hr < 170) return '#fbbf24';  // 無氧 - 黃色
+            return '#f87171';  // 極限 - 紅色
+        }
+        
+        // 取得背景顏色（帶透明度）
+        function getHeartRateBgColor(hr) {
+            if (hr < 100) return 'rgb(220, 220, 220)';  // 休息 - 純灰色（不透明）
+            if (hr < 130) return 'rgba(200, 230, 255, 0.95)';   // 燃脂 - 淡藍色（幾乎不透明）
+            if (hr < 150) return 'rgba(200, 245, 230, 0.95)';   // 有氧 - 淡綠色（幾乎不透明）
+            if (hr < 170) return 'rgba(255, 245, 200, 0.95)';   // 無氧 - 淡黃色（幾乎不透明）
+            return 'rgba(255, 220, 220, 0.95)';  // 極限 - 淡紅色（幾乎不透明）
+        }
+
+        // 計算持續時間
+        function calculateDuration(startTime) {
+            if (!startTime) return '00:00:00';
+            
+            const now = new Date().getTime();
+            const start = new Date(startTime).getTime();
+            const diff = now - start;
+            
+            const hours = Math.floor(diff / (1000 * 60 * 60));
+            const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
+            const seconds = Math.floor((diff % (1000 * 60)) / 1000);
+            
+            return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+        }
+
+        // 更新持續時間顯示
+        function updateDuration(address) {
+            const durationElement = document.getElementById(`duration-${address}`);
+            if (durationElement && deviceStartTimes.has(address)) {
+                const startTime = deviceStartTimes.get(address);
+                durationElement.textContent = calculateDuration(startTime);
+            }
+        }
+
+        // 根據信號強度 (dBm) 生成信號格數 HTML
+        function getSignalStrengthHTML(rssi) {
+            let bars = 1;
+            let qualityClass = 'very-weak';
+            
+            if (rssi >= -60) {
+                bars = 5;
+                qualityClass = '';  // 極佳 - 綠色
+            } else if (rssi >= -70) {
+                bars = 4;
+                qualityClass = '';  // 好 - 綠色
+            } else if (rssi >= -80) {
+                bars = 3;
+                qualityClass = 'weak';  // 尚可 - 橘色
+            } else if (rssi >= -85) {
+                bars = 2;
+                qualityClass = 'weak';  // 弱 - 橘色
+            } else {
+                bars = 1;
+                qualityClass = 'very-weak';  // 很弱 - 紅色
+            }
+            
+            let html = '<div class="signal-strength">';
+            for (let i = 1; i <= 5; i++) {
+                const activeClass = i <= bars ? `active ${qualityClass}` : '';
+                html += `<div class="signal-bar bar-${i} ${activeClass}"></div>`;
+            }
+            html += '</div>';
+            
+            return html;
+        }
+
+        // 建立裝置卡片
+        function createDeviceCard(address, name, deviceName, heartRate = 0, isConnected = true, signalStrength = -100, cumulativeCalories = 0, startTime = null) {
+            const color = getHeartRateColor(heartRate);
+            const bgColor = getHeartRateBgColor(heartRate);
+            const signalHTML = getSignalStrengthHTML(signalStrength);
+            const duration = startTime ? calculateDuration(startTime) : '00:00:00';
+            
+            return `
+                <div class="device-card" data-address="${address}" style="--device-color: ${color}; --card-bg-color: ${bgColor};">
+                    <div class="device-header">
+                        <div class="device-name">${name}</div>
+                        <div class="duration-display" id="duration-${address}">${duration}</div>
+                    </div>
+                    
+                    <div class="heart-icon-container">
+                        <svg class="heart-icon ${isConnected ? 'connected' : 'disconnected'}" viewBox="0 0 24 24" fill="${isConnected ? '#ef4444' : '#94a3b8'}">
+                            <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/>
+                        </svg>
+                    </div>
+                    
+                    <div class="heart-rate-display">
+                        <div class="heart-rate-value">${heartRate}</div>
+                        <div class="heart-rate-unit">bpm</div>
+                    </div>
+                    
+                    <div class="calories-display">
+                        <div class="calories-value">${cumulativeCalories.toFixed(1)}</div>
+                        <div class="calories-unit">卡路里</div>
+                    </div>
+                    
+                    <div class="chart-container">
+                        <canvas id="chart-${address}"></canvas>
+                    </div>
+                    
+                    <div class="device-info">
+                        <div class="info-item">
+                            <div class="info-label">裝置</div>
+                            <div class="info-value">${deviceName}</div>
+                        </div>
+                        <div class="info-item">
+                            <div class="info-label">狀態</div>
+                            <div class="info-value status-with-signal">
+                                <span>${isConnected ? '已連線' : '已斷線'}</span>
+                                ${isConnected ? signalHTML : ''}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // 更新裝置卡片
+        function updateDeviceCard(address, data) {
+            const card = document.querySelector(`[data-address="${address}"]`);
+            if (!card) return;
+            
+            const color = getHeartRateColor(data.heart_rate);
+            const bgColor = getHeartRateBgColor(data.heart_rate);
+            
+            // 更新頂部彩條顏色和背景顏色（使用 CSS 變量）
+            card.style.setProperty('--device-color', color);
+            card.style.setProperty('--card-bg-color', bgColor);
+            
+            const heartRateValue = card.querySelector('.heart-rate-value');
+            if (heartRateValue) heartRateValue.textContent = data.heart_rate;
+            
+            const heartIcon = card.querySelector('.heart-icon');
+            if (heartIcon) {
+                heartIcon.classList.toggle('connected', data.is_connected);
+                heartIcon.classList.toggle('disconnected', !data.is_connected);
+                heartIcon.setAttribute('fill', data.is_connected ? '#ef4444' : '#94a3b8');
+            }
+            
+            // 更新累計卡路里
+            const caloriesValue = card.querySelector('.calories-value');
+            if (caloriesValue && data.cumulative_calories !== undefined) {
+                caloriesValue.textContent = data.cumulative_calories.toFixed(1);
+            }
+            
+            // 更新狀態和信號強度
+            const statusValue = card.querySelector('.device-info .info-item:last-child .info-value');
+            if (statusValue) {
+                const signalHTML = data.is_connected && data.signal_strength ? getSignalStrengthHTML(data.signal_strength) : '';
+                statusValue.innerHTML = `
+                    <span>${data.is_connected ? '已連線' : '已斷線'}</span>
+                    ${signalHTML}
+                `;
+                // 確保有 status-with-signal class
+                if (!statusValue.classList.contains('status-with-signal')) {
+                    statusValue.classList.add('status-with-signal');
+                }
+            }
+        }
+
+        // 初始化圖表
+        function initChart(address) {
+            const canvas = document.getElementById(`chart-${address}`);
+            if (!canvas) return;
+            
+            const ctx = canvas.getContext('2d');
+            const chart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: Array(50).fill(''),
+                    datasets: [{
+                        label: '心率',
+                        data: Array(50).fill(0),
+                        borderColor: getHeartRateColor(0),
+                        backgroundColor: 'transparent',
+                        borderWidth: 2,
+                        tension: 0.4,
+                        pointRadius: 0,
+                        fill: false
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            max: 200,
+                            grid: { color: '#e5e7eb', display: false },
+                            ticks: { display: false }
+                        },
+                        x: {
+                            grid: { display: false },
+                            ticks: { display: false }
+                        }
+                    },
+                    animation: { duration: 0 }
+                }
+            });
+            
+            charts.set(address, chart);
+        }
+
+        // 更新圖表
+        function updateChart(address, heartRate, history) {
+            const chart = charts.get(address);
+            if (!chart) return;
+            
+            // 圖表線條保持固定顏色（藍紫色）
+            chart.data.datasets[0].borderColor = '#667eea';
+            chart.data.datasets[0].data = history || [];
+            chart.update();
+        }
+
+        // 更新排版
+        function updateLayout() {
+            const container = document.getElementById('devicesContainer');
+            const deviceCount = devices.size;
+            
+            container.className = 'devices-container';
+            if (deviceCount > 0) {
+                container.classList.add(`layout-${deviceCount}`);
+            }
+        }
+
+        // Socket.IO 事件處理
+        socket.on('device_connected', (data) => {
+            // 檢查設備是否已經存在
+            const existingCard = document.querySelector(`[data-address="${data.address}"]`);
+            if (existingCard) {
+                // 如果已存在，更新數據但保留前端已更新的名稱
+                const existingDevice = devices.get(data.address);
+                if (existingDevice) {
+                    // 保存現有的名稱，避免被後端數據覆蓋
+                    const currentName = existingDevice.name;
+                    Object.assign(existingDevice, data);
+                    // 如果前端已經有更新的名稱，保持不變
+                    if (currentName && currentName !== data.name) {
+                        existingDevice.name = currentName;
+                    }
+                    devices.set(data.address, existingDevice);
+                } else {
+                    devices.set(data.address, data);
+                }
+                updateDeviceCard(data.address, devices.get(data.address));
+                if (data.heart_rate_history && data.heart_rate_history.length > 0) {
+                    updateChart(data.address, data.heart_rate || 0, data.heart_rate_history);
+                }
+                return;
+            }
+            
+            // 新設備，直接設置
+            devices.set(data.address, data);
+            
+            // 記錄開始時間
+            deviceStartTimes.set(data.address, new Date().toISOString());
+            
+            const container = document.getElementById('devicesContainer');
+            // 移除"等待裝置連接"訊息
+            const noDevices = container.querySelector('.no-devices');
+            if (noDevices) {
+                noDevices.remove();
+            }
+            
+            // 創建並添加新卡片
+            const cardHTML = createDeviceCard(
+                data.address, 
+                data.name, 
+                data.device_name, 
+                data.heart_rate || 0, 
+                data.is_connected !== false,
+                data.signal_strength || -100,
+                data.cumulative_calories || 0,
+                deviceStartTimes.get(data.address)
+            );
+            container.insertAdjacentHTML('beforeend', cardHTML);
+            initChart(data.address);
+            
+            // 如果有心率歷史，更新圖表
+            if (data.heart_rate_history && data.heart_rate_history.length > 0) {
+                updateChart(data.address, data.heart_rate || 0, data.heart_rate_history);
+            }
+            
+            updateLayout();
+        });
+
+        socket.on('heart_rate_update', (data) => {
+            // 更新設備資訊，但保留已更新的名稱
+            const existingDevice = devices.get(data.address);
+            if (existingDevice) {
+                // 保存現有的名稱
+                const currentName = existingDevice.name;
+                // 只更新需要更新的字段
+                existingDevice.heart_rate = data.heart_rate;
+                existingDevice.is_connected = data.is_connected;
+                existingDevice.heart_rate_history = data.heart_rate_history;
+                // 如果後端發送了名稱且與現有不同，則更新（通常是因為後端有新的保存名稱）
+                if (data.name && data.name !== currentName) {
+                    existingDevice.name = data.name;
+                }
+                devices.set(data.address, existingDevice);
+            } else {
+                // 新設備，直接設置
+                devices.set(data.address, data);
+            }
+            updateDeviceCard(data.address, devices.get(data.address));
+            updateChart(data.address, data.heart_rate, data.heart_rate_history);
+        });
+
+        // 監聽卡路里更新
+        socket.on('calorie_update', (data) => {
+            const device = devices.get(data.address);
+            if (device) {
+                device.cumulative_calories = data.cumulative_calories;
+                devices.set(data.address, device);
+                updateDeviceCard(data.address, device);
+            }
+        });
+
+        socket.on('device_disconnected', (data) => {
+            devices.delete(data.address);
+            deviceStartTimes.delete(data.address); // 清除開始時間記錄
+            
+            const card = document.querySelector(`[data-address="${data.address}"]`);
+            if (card) card.remove();
+            
+            charts.delete(data.address);
+            
+            if (devices.size === 0) {
+                document.getElementById('devicesContainer').innerHTML = '<div class="no-devices">等待裝置連接...</div>';
+            }
+            
+            updateLayout();
+        });
+
+        // 監聽裝置名稱更新（用於多設備同步）
+        socket.on('device_renamed', (data) => {
+            const card = document.querySelector(`[data-address="${data.address}"]`);
+            if (card) {
+                const nameElement = card.querySelector('.device-name');
+                if (nameElement) {
+                    nameElement.textContent = data.name;
+                }
+            }
+            
+            // 更新本地設備記錄
+            const device = devices.get(data.address);
+            if (device) {
+                device.name = data.name;
+                devices.set(data.address, device);
+            }
+        });
+
+        // 名稱編輯
+        function openRenameModal(address, currentName) {
+            currentEditingDevice = address;
+            document.getElementById('newDeviceName').value = currentName;
+            document.getElementById('renameModal').classList.add('show');
+        }
+
+        function closeRenameModal() {
+            document.getElementById('renameModal').classList.remove('show');
+            currentEditingDevice = null;
+        }
+
+        function saveDeviceName() {
+            const newName = document.getElementById('newDeviceName').value.trim();
+            if (newName && currentEditingDevice) {
+                // 發送到後端保存
+                socket.emit('update_device_name', {
+                    address: currentEditingDevice,
+                    name: newName
+                });
+                
+                // 立即更新本地 UI
+                const card = document.querySelector(`[data-address="${currentEditingDevice}"]`);
+                if (card) {
+                    const nameElement = card.querySelector('.device-name');
+                    if (nameElement) nameElement.textContent = newName;
+                }
+                
+                // 更新本地設備記錄
+                const device = devices.get(currentEditingDevice);
+                if (device) {
+                    device.name = newName;
+                    devices.set(currentEditingDevice, device);
+                }
+                
+                closeRenameModal();
+            }
+        }
+
+        // 按 Enter 儲存
+        document.getElementById('newDeviceName').addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') saveDeviceName();
+        });
+
+        // 點擊外部關閉 modal
+        document.getElementById('renameModal').addEventListener('click', (e) => {
+            if (e.target.id === 'renameModal') closeRenameModal();
+        });
+
+        // 每秒更新持續時間
+        setInterval(() => {
+            deviceStartTimes.forEach((startTime, address) => {
+                updateDuration(address);
+            });
+        }, 1000);
+    </script>
+</body>
+</html>
