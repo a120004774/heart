@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>多人心率監控 (Web Bluetooth, ≤10人)</title>
+  <style>
+    :root{
+      --bg:#0b1220; --panel:#111a2e; --muted:#93a0b8; --ok:#24c08b; --warn:#e8b33d;
+      --high:#ef5a5a; --cold:#7a8aa0; --card:#101827; --ring:#2b3b62;
+    }
+    html,body{height:100%;}
+    body{margin:0;font-family:system-ui, -apple-system, "Noto Sans TC", "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, "Apple Color Emoji", "Segoe UI Emoji";background:var(--bg);color:#e8eefc}
+    header{display:flex;align-items:center;gap:10px;padding:14px 16px;background:linear-gradient(180deg,#0f1a2d,transparent)}
+    h1{font-size:18px;margin:0;letter-spacing:1px}
+    .sub{color:var(--muted);font-size:12px}
+    .toolbar{display:flex;gap:8px;margin-left:auto}
+    button{appearance:none;border:1px solid
+    #2a3a5e;background:#15213a;color:#e8eefc;border-radius:10px;padding:10px
+    14px;font-weight:600;cursor:pointer}
+    button:disabled{opacity:.55;cursor:not-allowed}
+    main{max-width:1200px;margin:0 auto;padding:12px}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+    .card{position:relative;background:linear-gradient(180deg,rgba(255,255,255,.03),transparent),
+    var(--card);border:1px solid var(--ring);border-radius:16px;padding:14px;box-shadow:0
+    6px 18px rgba(0,0,0,.25)}
+    .row{display:flex;align-items:center;gap:10px}
+    .name{font-weight:700;letter-spacing:.3px}
+    .id{font-size:12px;color:var(--muted)}
+    .bpm{font-size:40px;font-weight:800;line-height:1.1}
+    .unit{font-size:14px;color:var(--muted);margin-left:6px}
+    .dot{width:10px;height:10px;border-radius:50%;box-shadow:0 0 0 4px
+    rgba(255,255,255,.05) inset}
+    .tag{font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid
+    #2a3a5e;color:#c9d7ff}
+    .muted{color:var(--muted)}
+    canvas{width:100%;height:60px;border-radius:10px;background:rgba(255,255,255,.03);display:block;margin-top:8px}
+    .footer{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
+    .btn-sm{padding:6px
+    9px;border-radius:8px}
+    .warn{color:#ffd87c}
+    .err{color:#ff9aa5}
+    .pill{display:inline-flex;align-items:center;gap:6px;padding:4px
+    8px;border-radius:999px;border:1px solid #2a3a5e;color:#c9d7ff}
+    .legend{display:flex;gap:8px;flex-wrap:wrap}
+    .legend
+    .box{width:10px;height:10px;border-radius:3px;display:inline-block;margin-right:6px}
+    .z-green{background:var(--ok)} .z-yellow{background:var(--warn)}
+    .z-red{background:var(--high)} .z-gray{background:var(--cold)}
+    .tips{max-width:1200px;margin:8px
+    auto 0;padding:0 12px;color:#9fb0cf;font-size:12px}
+    .hr{height:1px;background:#223055;margin:8px 0}
+  </style>
+</head>
+<body>
+<header>
+  <h1>多人心率監控</h1>
+  <div class="sub">Web Bluetooth 與 配對 Chrome/Edge 與 MAGENE H803 心率傳感器</div>
+  <div class="toolbar">
+    <button id="btnAdd">新增設備</button>
+    <button id="btnExport" title="導出 CSV(時間戳、姓名、BPM)">導出CSV</button>
+    <button id="btnClear">清除數據</button>
+  </div>
+</header>
+<main>
+  <div class="legend">
+    <span class="pill"><span class="box
+    z-gray"></span> <b>過低</b> &lt; 60</span>
+    <span class="pill"><span class="box
+    z-green"></span> <b>正常</b> 60至100</span>
+    <span class="pill"><span class="box
+    z-yellow"></span> <b>偏高</b> 100至140</span>
+    <span class="pill"><span class="box z-red"></span>
+    <b>過高</b> ≥ 140</span>
+  </div>
+  <div class="hr"></div>
+  <div id="grid" class="grid"></div>
+  <div class="tips">注意：設備需要與手機運動 App 配對，否則無法讀取心率。每次只能加入一個設備，但可以累積多個。</div>
+</main>
+
+<script>
+// ====== 可調參數 ======
+const MAX_USERS = 10;
+const WINDOW_SEC = 120;        // 每人視窗顯示的秒數
+const RECONNECT_DELAY = 2000;  // 斷線後重連延遲(ms)
+
+// 心率區間顏色
+function zoneColor(hr){
+  if(hr == null) return getComputedStyle(document.documentElement).getPropertyValue('--cold');
+  if(hr < 60) return getComputedStyle(document.documentElement).getPropertyValue('--cold');
+  if(hr < 100) return getComputedStyle(document.documentElement).getPropertyValue('--ok');
+  if(hr < 140) return getComputedStyle(document.documentElement).getPropertyValue('--warn');
+  return getComputedStyle(document.documentElement).getPropertyValue('--high');
+}
+
+// ====== 狀態 ======
+const state = {
+  users: new Map(), // key = device.id, val = {name, device, server, char, data: [{t,hr}], el}
+  csv: [] // 待導出
+};
+
+// ====== UI ======
+const gridEl = document.querySelector('#grid');
+const btnAdd = document.querySelector('#btnAdd');
+const btnExport = document.querySelector('#btnExport');
+const btnClear = document.querySelector('#btnClear');
+
+btnAdd.addEventListener('click', onAddDevice);
+btnExport.addEventListener('click', onExportCSV);
+btnClear.addEventListener('click', () => { state.csv = []; for(const u of state.users.values()){ u.data.length = 0; } });
+
+function makeCard(name, deviceId){
+  const card = document.createElement('div');
+  card.className = 'card'; card.id = `card-${CSS.escape(deviceId)}`;
+  card.innerHTML = `
+    <div class="row" style="justify-content:space-between">
+      <div>
+        <div class="name">${escapeHtml(name)}</div>
+        <div class="id">${escapeHtml(deviceId)}</div>
+      </div>
+      <div class="row">
+        <div class="dot"
+        id="dot-${CSS.escape(deviceId)}"></div>
+      </div>
+    </div>
+    <div class="row"
+    style="align-items:flex-end;gap:6px;margin-top:8px">
+      <div class="bpm"
+      id="bpm-${CSS.escape(deviceId)}">--</div>
+      <div class="unit">bpm</div>
+      <span class="tag" id="tag-${CSS.escape(deviceId)}">等待連接</span>
+    </div>
+    <canvas
+    id="spark-${CSS.escape(deviceId)}" width="800"
+    height="140"></canvas>
+    <div class="footer">
+      <div class="muted" id="stat-${CSS.escape(deviceId)}">未連接</div>
+      <div class="row" style="gap:6px">
+        <button class="btn-sm"
+        id="btnRename-${CSS.escape(deviceId)}">重命名</button>
+        <button class="btn-sm" id="btnDisconnect-${CSS.escape(deviceId)}">斷開</button>
+        <button class="btn-sm"
+        id="btnRemove-${CSS.escape(deviceId)}">移除</button>
+      </div>
+    </div>`;
+  gridEl.appendChild(card);
+  return card;
+}
+
+function escapeHtml(s){ return
+s.replace(/[&<>"']/g, c =>
+({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;','\'':'&#39;'}[c]));
+}
+
+// ====== 設備管理 ======
+async function onAddDevice(){
+  try{
+    if(state.users.size >= MAX_USERS){ alert(`已達最大人數 ${MAX_USERS}`); return; }
+    const device = await navigator.bluetooth.requestDevice({
+      filters:[{ services:['heart_rate'] }],
+      optionalServices: ['battery_service']
+    });
+    const displayName = prompt('請輸入顯示名稱', device.name || '設備') || (device.name || '設備');
+    addAndConnect(device, displayName);
+  }catch(err){
+    if(String(err).includes('User cancelled')) return; // 用戶取消選擇
+    console.error(err);
+    alert('無法新增設備：' + err);
+  }
+}
+
+async function addAndConnect(device, name){
+  // 建立 UI 卡片
+  const card = makeCard(name, device.id);
+  const el = {
+    bpm: card.querySelector(`#bpm-${CSS.escape(device.id)}`),
+    dot: card.querySelector(`#dot-${CSS.escape(device.id)}`),
+    tag: card.querySelector(`#tag-${CSS.escape(device.id)}`),
+    stat: card.querySelector(`#stat-${CSS.escape(device.id)}`),
+    canvas: card.querySelector(`#spark-${CSS.escape(device.id)}`),
+    btnRename: card.querySelector(`#btnRename-${CSS.escape(device.id)}`),
+    btnDisconnect: card.querySelector(`#btnDisconnect-${CSS.escape(device.id)}`),
+    btnRemove: card.querySelector(`#btnRemove-${CSS.escape(device.id)}`),
+  };
+
+  const user = { name, device, server:null, char:null, data:[], el };
+  state.users.set(device.id, user);
+
+  el.btnRename.onclick = () => {
+    const newName = prompt('新名稱', user.name) || user.name; user.name = newName;
+    card.querySelector('.name').textContent = newName;
+  };
+  el.btnDisconnect.onclick = async () => { try{ user.device.gatt && user.device.gatt.connected && user.device.gatt.disconnect(); }catch{} };
+  el.btnRemove.onclick = () => {
+    try{ user.device.gatt && user.device.gatt.connected && user.device.gatt.disconnect(); }catch{} gridEl.removeChild(card);
+    state.users.delete(device.id); };
+
+  device.addEventListener('gattserverdisconnected', () => onDisconnected(device));
+  connect(user);
+}
+
+async function connect(user){
+  try{
+    user.el.stat.textContent = '正在連接';
+    const server = await user.device.gatt.connect();
+    user.server = server;
+    const service = await server.getPrimaryService('heart_rate');
+    const hrChar = await service.getCharacteristic('heart_rate_measurement');
+    user.char = hrChar;
+    await hrChar.startNotifications();
+    user.el.stat.textContent = '已連接';
+    user.el.tag.textContent = '正常運行';
+
+    hrChar.addEventListener('characteristicvaluechanged', ev => {
+      const dv = ev.target.value; // DataView
+      const {hr} = parseHeartRate(dv);
+      const now = Date.now();
+      user.data.push({t: now, hr});
+      // 移除過期數據
+      const cutoff = now - WINDOW_SEC*1000;
+      while(user.data.length && user.data[0].t < cutoff) user.data.shift();
+
+      // UI 更新
+      user.el.bpm.textContent = hr || '--';
+      const col = zoneColor(hr); user.el.dot.style.background = col; user.el.tag.style.borderColor = col;
+      drawSpark(user);
+      // CSV 記錄
+      state.csv.push([now, user.name, hr]);
+    });
+  }catch(err){
+    console.error('connect error', err); user.el.stat.textContent = '連接失敗：' + err;
+    // 自動重連
+    setTimeout(() => tryReconnect(user), RECONNECT_DELAY);
+  }
+}
+
+function onDisconnected(device){
+  const user = state.users.get(device.id);
+  if(!user) return;
+  user.el.stat.textContent = '已斷開，正在重連...';
+  setTimeout(() => tryReconnect(user), RECONNECT_DELAY);
+}
+
+async function tryReconnect(user){
+  try{
+    if(user.device.gatt.connected) return; // 已連接
+    await connect(user);
+  }catch(err){
+    user.el.stat.textContent = '重連失敗，稍後再試';
+    setTimeout(() => tryReconnect(user), RECONNECT_DELAY);
+  }
+}
+
+// ====== 解析 HR Measurement ======
+function parseHeartRate(dv){
+  const flags = dv.getUint8(0);
+  const is16 = (flags & 0x01) === 0x01;
+  let idx = 1;
+  let hr = is16 ? dv.getUint16(idx, /*littleEndian=*/true) : dv.getUint8(idx);
+  return {hr};
+}
+
+// ====== 繪製折線圖 ======
+function drawSpark(user){
+  const cvs = user.el.canvas, ctx = cvs.getContext('2d');
+  const w = cvs.width, h = cvs.height; ctx.clearRect(0,0,w,h);
+  // 網格線
+  ctx.globalAlpha = 0.25; ctx.strokeStyle = '#2a3a5e';
+  for(let i=1;i<5;i++){ const y = (h/5)*i; ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(w,y); ctx.stroke(); }
+  ctx.globalAlpha = 1;
+
+  if(!user.data.length) return;
+  const now = Date.now(); const start = now - WINDOW_SEC*1000;
+  const points = user.data.map(({t,hr})=>({x:(t-start)/(WINDOW_SEC*1000), y:hr})).filter(p=>p.y!=null);
+  if(points.length<2) return;
+  const minHR = 50, maxHR = 190; // 固定y軸範圍
+  // 繪線
+  ctx.beginPath();
+  points.forEach((p,i)=>{
+    const x = Math.max(0, Math.min(w, p.x*w));
+    const y = h - ( (p.y - minHR) / (maxHR - minHR) ) * h;
+    if(i===0) ctx.moveTo(x,y); else ctx.lineTo(x,y);
+  });
+  // 最後一點的顏色
+  const lastHR = points[points.length-1].y; ctx.strokeStyle = zoneColor(lastHR); ctx.lineWidth = 2.5; ctx.stroke();
+}
+
+// ====== 導出 CSV ======
+function onExportCSV(){
+  if(!state.csv.length){ alert('目前無數據可導出'); return; }
+  const rows = [['timestamp(ms)','name','bpm'], ...state.csv];
+  const csv = rows.map(r=>r.join(',')).join('\n');
+  const blob = new Blob([csv], {type:'text/csv'});
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a'); a.href=url; a.download = `hr-${new Date().toISOString().replace(/[:.]/g,'-')}.csv`; a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ====== 瀏覽器檢查 ======
+if(!('bluetooth' in navigator)){
+  alert('此瀏覽器不支援 Web Bluetooth。請使用 Chrome 或 Edge，並以 HTTPS/localhost 開啟此頁面。');
+  btnAdd.disabled = true;
+}
+</script>
+</body>
+</html>

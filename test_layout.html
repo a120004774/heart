@@ -1,0 +1,227 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1"/>
+  <title>心跳卡片排版測試</title>
+  <style>
+    :root{
+      --bg:#0b1220; --panel:#111a2e; --muted:#93a0b8; --ok:#24c08b; --warn:#e8b33d;
+      --high:#ef5a5a; --cold:#7a8aa0; --card:#101827; --ring:#2b3b62;
+    }
+    html,body{height:100%;margin:0;padding:0;overflow-x:hidden;}
+    body{font-family:system-ui, -apple-system, "Noto Sans TC", "Segoe UI", Roboto,
+    "Helvetica Neue", Arial, "Apple Color Emoji", "Segoe UI Emoji";background:var(--bg);color:#e8eefc}
+    
+    .test-controls {
+      position: fixed;
+      top: 10px;
+      right: 10px;
+      z-index: 1000;
+      background: rgba(0,0,0,0.8);
+      padding: 10px;
+      border-radius: 8px;
+    }
+    
+    .test-controls button {
+      background: #24c08b;
+      color: white;
+      border: none;
+      padding: 8px 12px;
+      margin: 2px;
+      border-radius: 4px;
+      cursor: pointer;
+    }
+    
+    header{display:flex;align-items:center;gap:10px;padding:14px 16px;background:linear-gradient(180deg,#0f1a2d,transparent)}
+    h1{font-size:18px;margin:0;letter-spacing:1px}
+    .sub{color:var(--muted);font-size:12px}
+    .toolbar{display:flex;gap:8px;margin-left:auto}
+    button{appearance:none;border:1px solid
+    #2a3a5e;background:#15213a;color:#e8eefc;border-radius:10px;padding:10px
+    14px;font-weight:600;cursor:pointer}
+    button:disabled{opacity:.55;cursor:not-allowed}
+    main{max-width:1200px;margin:0 auto;padding:12px;min-height:calc(100vh - 60px);}
+    .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+    .card{position:relative;background:linear-gradient(180deg,rgba(255,255,255,.03),transparent),
+    var(--card);border:1px solid var(--ring);border-radius:16px;padding:14px;box-shadow:0
+    6px 18px rgba(0,0,0,.25);min-height:200px;}
+    .row{display:flex;align-items:center;gap:10px}
+    .name{font-weight:700;letter-spacing:.3px}
+    .id{font-size:12px;color:var(--muted)}
+    .bpm{font-size:40px;font-weight:800;line-height:1.1}
+    .unit{font-size:14px;color:var(--muted);margin-left:6px}
+    .dot{width:10px;height:10px;border-radius:50%;box-shadow:0 0 0 4px
+    rgba(255,255,255,.05) inset;background:var(--ok)}
+    .tag{font-size:12px;padding:2px 8px;border-radius:999px;border:1px solid
+    #2a3a5e;color:#c9d7ff}
+    .muted{color:var(--muted)}
+    canvas{width:100%;height:60px;border-radius:10px;background:rgba(255,255,255,.03);display:block;margin-top:8px}
+    .footer{display:flex;justify-content:space-between;align-items:center;margin-top:8px}
+    .btn-sm{padding:6px 9px;border-radius:8px}
+    .warn{color:#ffd87c}
+    .err{color:#ff9aa5}
+    .pill{display:inline-flex;align-items:center;gap:6px;padding:4px
+    8px;border-radius:999px;border:1px solid #2a3a5e;color:#c9d7ff}
+    .legend{display:flex;gap:8px;flex-wrap:wrap}
+    .legend .box{width:10px;height:10px;border-radius:3px;display:inline-block;margin-right:6px}
+    .z-green{background:var(--ok)} .z-yellow{background:var(--warn)}
+    .z-red{background:var(--high)} .z-gray{background:var(--cold)}
+    .tips{max-width:1200px;margin:8px auto 0;padding:0 12px;color:#9fb0cf;font-size:12px}
+    .hr{height:1px;background:#223055;margin:8px 0}
+    
+    .debug-info {
+      position: fixed;
+      bottom: 10px;
+      left: 10px;
+      background: rgba(0,0,0,0.8);
+      padding: 10px;
+      border-radius: 8px;
+      font-size: 12px;
+      z-index: 1000;
+    }
+  </style>
+</head>
+<body>
+<div class="test-controls">
+  <button onclick="generateCards(1)">1人</button>
+  <button onclick="generateCards(2)">2人</button>
+  <button onclick="generateCards(3)">3人</button>
+  <button onclick="generateCards(4)">4人</button>
+  <button onclick="generateCards(5)">5人</button>
+  <button onclick="generateCards(6)">6人</button>
+  <button onclick="generateCards(7)">7人</button>
+  <button onclick="generateCards(8)">8人</button>
+  <button onclick="generateCards(9)">9人</button>
+  <button onclick="generateCards(10)">10人</button>
+  <button onclick="clearCards()">清除</button>
+</div>
+
+<div class="debug-info">
+  <div>視窗寬度: <span id="windowWidth"></span>px</div>
+  <div>視窗高度: <span id="windowHeight"></span>px</div>
+  <div>卡片數量: <span id="cardCount">0</span></div>
+  <div>每行卡片數: <span id="cardsPerRow">0</span></div>
+  <div>總行數: <span id="totalRows">0</span></div>
+  <div>需要捲動: <span id="needsScroll">否</span></div>
+</div>
+
+<header>
+  <h1>多人心率監控</h1>
+  <div class="sub">Web Bluetooth 與 配對 Chrome/Edge 與 MAGENE H803 心率傳感器</div>
+  <div class="toolbar">
+    <button id="btnAdd">新增設備</button>
+    <button id="btnExport" title="導出 CSV(時間戳、姓名、BPM)">導出CSV</button>
+    <button id="btnClear">清除數據</button>
+  </div>
+</header>
+<main>
+  <div class="legend">
+    <span class="pill"><span class="box z-gray"></span> <b>過低</b> &lt; 60</span>
+    <span class="pill"><span class="box z-green"></span> <b>正常</b> 60至100</span>
+    <span class="pill"><span class="box z-yellow"></span> <b>偏高</b> 100至140</span>
+    <span class="pill"><span class="box z-red"></span> <b>過高</b> ≥ 140</span>
+  </div>
+  <div class="hr"></div>
+  <div id="grid" class="grid"></div>
+  <div class="tips">注意：設備需要與手機運動 App 配對，否則無法讀取心率。每次只能加入一個設備，但可以累積多個。</div>
+</main>
+
+<script>
+let currentCardCount = 0;
+
+function generateCards(count) {
+  const grid = document.getElementById('grid');
+  grid.innerHTML = '';
+  currentCardCount = count;
+  
+  for (let i = 1; i <= count; i++) {
+    const card = createTestCard(`用戶${i}`, `device-${i}`, 70 + Math.random() * 60);
+    grid.appendChild(card);
+  }
+  
+  updateDebugInfo();
+}
+
+function createTestCard(name, deviceId, bpm) {
+  const card = document.createElement('div');
+  card.className = 'card';
+  card.id = `card-${deviceId}`;
+  
+  const hr = Math.round(bpm);
+  const color = hr < 60 ? 'var(--cold)' : hr < 100 ? 'var(--ok)' : hr < 140 ? 'var(--warn)' : 'var(--high)';
+  
+  card.innerHTML = `
+    <div class="row" style="justify-content:space-between">
+      <div>
+        <div class="name">${name}</div>
+        <div class="id">${deviceId}</div>
+      </div>
+      <div class="row">
+        <div class="dot" style="background:${color}"></div>
+      </div>
+    </div>
+    <div class="row" style="align-items:flex-end;gap:6px;margin-top:8px">
+      <div class="bpm">${hr}</div>
+      <div class="unit">bpm</div>
+      <span class="tag" style="border-color:${color}">正常運行</span>
+    </div>
+    <canvas width="800" height="140" style="background:rgba(255,255,255,.03);border-radius:10px;margin-top:8px"></canvas>
+    <div class="footer">
+      <div class="muted">已連接</div>
+      <div class="row" style="gap:6px">
+        <button class="btn-sm">重命名</button>
+        <button class="btn-sm">斷開</button>
+        <button class="btn-sm">移除</button>
+      </div>
+    </div>`;
+  
+  return card;
+}
+
+function clearCards() {
+  const grid = document.getElementById('grid');
+  grid.innerHTML = '';
+  currentCardCount = 0;
+  updateDebugInfo();
+}
+
+function updateDebugInfo() {
+  const windowWidth = window.innerWidth;
+  const windowHeight = window.innerHeight;
+  
+  // 計算每行可容納的卡片數
+  const cardMinWidth = 260;
+  const gap = 12;
+  const padding = 24; // main 的左右 padding
+  const availableWidth = Math.min(1200, windowWidth) - padding;
+  const cardsPerRow = Math.floor((availableWidth + gap) / (cardMinWidth + gap));
+  
+  // 計算總行數
+  const totalRows = Math.ceil(currentCardCount / cardsPerRow);
+  
+  // 估算卡片高度
+  const cardHeight = 280; // 估算的卡片高度
+  const headerHeight = 80;
+  const legendHeight = 40;
+  const tipsHeight = 30;
+  const totalContentHeight = headerHeight + legendHeight + (totalRows * cardHeight) + ((totalRows - 1) * gap) + tipsHeight;
+  
+  const needsScroll = totalContentHeight > windowHeight;
+  
+  document.getElementById('windowWidth').textContent = windowWidth;
+  document.getElementById('windowHeight').textContent = windowHeight;
+  document.getElementById('cardCount').textContent = currentCardCount;
+  document.getElementById('cardsPerRow').textContent = cardsPerRow;
+  document.getElementById('totalRows').textContent = totalRows;
+  document.getElementById('needsScroll').textContent = needsScroll ? '是' : '否';
+}
+
+// 監聽視窗大小變化
+window.addEventListener('resize', updateDebugInfo);
+
+// 初始載入
+updateDebugInfo();
+</script>
+</body>
+</html>
